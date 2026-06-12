@@ -40,7 +40,6 @@ export default function OrderTimeline({ timeline }: { timeline: TimelineEvent[] 
 
   if (!timeline || timeline.length === 0) return null;
 
-  // Plus récent en premier
   const events = [...timeline].reverse();
 
   return (
@@ -52,7 +51,7 @@ export default function OrderTimeline({ timeline }: { timeline: TimelineEvent[] 
         {events.map((ev, i) => {
           const Icon = ICON_MAP[ev.status] || Clock;
           const colorCls = ICON_COLOR[ev.status] || "text-slate-500 bg-slate-50";
-          const isFirst = i === 0; // = le plus récent
+          const isFirst = i === 0;
           return (
             <li key={i} className="flex gap-3">
               <div className="relative shrink-0">

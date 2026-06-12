@@ -4,27 +4,14 @@ import { Lock, Eye, EyeOff, CheckCircle2, AlertCircle, Loader2 } from "lucide-re
 import { supabaseClient } from "../../lib/supabase";
 
 interface Props {
-  /** Le token/code extrait de l'URL par main.tsx */
   token: string;
-  /** Format du token : "pkce" | "token_hash" | "access_token" */
   format?: string;
-  /** Erreur pré-connue (lien expiré) */
   initialError?: string;
   onDone: () => void;
 }
 
 type Step = "verifying" | "form" | "success" | "error";
 
-/**
- * Page de reset de mot de passe.
- *
- * Reçoit le `code` (ou `access_token`) depuis l'URL.
- * Étape 1 : échange le code contre une session (verifyOtp ou exchangeCodeForSession)
- * Étape 2 : affiche le formulaire "nouveau mot de passe"
- * Étape 3 : updateUser({ password }) puis signOut()
- *
- * L'utilisateur doit se reconnecter après — il n'est JAMAIS connecté automatiquement.
- */
 export default function ResetPassword({ token, format = "pkce", initialError, onDone }: Props) {
   const { t } = useTranslation();
 
@@ -35,9 +22,7 @@ export default function ResetPassword({ token, format = "pkce", initialError, on
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  // ── Étape 1 : Vérification du token au montage ───────────────────────────
   useEffect(() => {
-    // Erreur déjà connue (détectée par l'Edge Function)
     if (initialError) {
       setStep("error");
       setErrorMsg("Ce lien de réinitialisation est invalide ou a expiré. Veuillez en demander un nouveau.");
@@ -54,10 +39,8 @@ export default function ResetPassword({ token, format = "pkce", initialError, on
       setStep("verifying");
 
       if (format === "pkce") {
-        // Format ?code=xxx&type=recovery — c'est le format actuel de Supabase
         const { error } = await supabaseClient.auth.exchangeCodeForSession(token);
         if (!error) { setStep("form"); return; }
-        // Si exchangeCodeForSession échoue, essayer verifyOtp en fallback
         const { error: otpErr } = await supabaseClient.auth.verifyOtp({
           token_hash: token,
           type: "recovery",
@@ -65,7 +48,6 @@ export default function ResetPassword({ token, format = "pkce", initialError, on
         if (!otpErr) { setStep("form"); return; }
 
       } else if (format === "access_token") {
-        // Ancien format hash : #access_token=xxx
         const { error } = await supabaseClient.auth.setSession({
           access_token: token,
           refresh_token: "",
@@ -73,7 +55,6 @@ export default function ResetPassword({ token, format = "pkce", initialError, on
         if (!error) { setStep("form"); return; }
 
       } else {
-        // Format token_hash : ?token_hash=xxx
         const { error } = await supabaseClient.auth.verifyOtp({
           token_hash: token,
           type: "recovery",
@@ -81,14 +62,12 @@ export default function ResetPassword({ token, format = "pkce", initialError, on
         if (!error) { setStep("form"); return; }
       }
 
-      // Tout a échoué → lien expiré
       setStep("error");
       setErrorMsg("Ce lien est invalide ou a expiré (validité : 1 heure). Veuillez en demander un nouveau.");
     })();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ── Étape 2 : Changement du mot de passe ────────────────────────────────
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
@@ -111,19 +90,15 @@ export default function ResetPassword({ token, format = "pkce", initialError, on
       return;
     }
 
-    // ⚠️ Déconnecter immédiatement la session temporaire
-    // L'utilisateur DOIT se reconnecter avec son nouveau mot de passe
     await supabaseClient.auth.signOut();
     setStep("success");
     setTimeout(onDone, 2500);
   };
 
-  // ── Rendu ────────────────────────────────────────────────────────────────
   return (
     <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-10 bg-gradient-to-br from-emerald-50 via-white to-amber-50 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800">
       <div className="w-full max-w-md">
         <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8">
-          {/* Logo */}
           <div className="text-center mb-6">
             <div className="w-14 h-14 mx-auto rounded-2xl overflow-hidden bg-gradient-to-br from-emerald-500 to-amber-500 mb-4">
               <img
@@ -140,7 +115,6 @@ export default function ResetPassword({ token, format = "pkce", initialError, on
             </h1>
           </div>
 
-          {/* Vérification en cours */}
           {step === "verifying" && (
             <div className="text-center py-8">
               <Loader2 className="w-10 h-10 mx-auto animate-spin text-emerald-600 mb-3" />
@@ -150,7 +124,6 @@ export default function ResetPassword({ token, format = "pkce", initialError, on
             </div>
           )}
 
-          {/* Erreur lien invalide */}
           {step === "error" && (
             <div className="text-center py-4">
               <AlertCircle className="w-12 h-12 mx-auto text-red-500 mb-3" />
@@ -169,7 +142,6 @@ export default function ResetPassword({ token, format = "pkce", initialError, on
             </div>
           )}
 
-          {/* Succès */}
           {step === "success" && (
             <div className="text-center py-4">
               <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-600 mb-3" />
@@ -182,7 +154,6 @@ export default function ResetPassword({ token, format = "pkce", initialError, on
             </div>
           )}
 
-          {/* Formulaire nouveau mot de passe */}
           {step === "form" && (
             <form onSubmit={handleSubmit} className="space-y-4">
               {errorMsg && (
@@ -196,7 +167,6 @@ export default function ResetPassword({ token, format = "pkce", initialError, on
                 {t("forgotPassword.newPasswordSub")}
               </p>
 
-              {/* Nouveau mot de passe */}
               <div>
                 <label htmlFor="new-pwd" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                   {t("forgotPassword.newPassword")} *
@@ -224,7 +194,6 @@ export default function ResetPassword({ token, format = "pkce", initialError, on
                 <PasswordStrength password={newPassword} />
               </div>
 
-              {/* Confirmation */}
               <div>
                 <label htmlFor="confirm-pwd" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                   {t("forgotPassword.confirmPassword")} *

@@ -22,7 +22,6 @@ export type Page =
   | "faq" | "terms" | "my-orders" | "wishlist"
   | "forgot-password" | "reset-password";
 
-// Lire les flags posés par main.tsx (avant le montage de React)
 const RESET_TOKEN  = sessionStorage.getItem("kamershop_reset_token");
 const RESET_FORMAT = sessionStorage.getItem("kamershop_reset_format") ?? "pkce";
 const RESET_ERROR  = sessionStorage.getItem("kamershop_reset_error");
@@ -46,15 +45,12 @@ export default function App() {
   const loadFromSupabase = useStore((s) => s.loadFromSupabase);
 
   useEffect(() => {
-    // Mode reset : NE PAS charger de session, NE PAS connecter l'utilisateur
     if (RESET_TOKEN || RESET_ERROR) {
       setUser(null);
       refreshUsers();
       loadFromSupabase();
       return;
     }
-
-    // Mode normal
     const { data: { subscription } } = supabaseClient.auth.onAuthStateChange(
       (event, session) => {
         if (event === "SIGNED_OUT") { setUser(null); return; }
@@ -106,17 +102,11 @@ export default function App() {
     clearResetSession();
     await supabaseClient.auth.signOut();
     setPage("login");
-    // Forcer un rechargement pour réinitialiser tous les états
     window.location.href = "/";
   };
 
   const handleCheckout = () => { closeCart(); setCheckoutOpen(true); };
-
-  // En mode reset : interface minimale (pas de header/footer/cart)
   const isResetMode = !!(RESET_TOKEN || RESET_ERROR);
-
-  // Nettoyer les flags de reset de sessionStorage (après que React a lu les valeurs)
-  // On ne les supprime PAS ici car ResetPassword en a besoin pendant toute la session
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
@@ -130,7 +120,6 @@ export default function App() {
       )}
 
       <main className="flex-1">
-        {/* Page reset (lien email) */}
         {isResetMode && (
           <ResetPassword
             token={RESET_TOKEN ?? ""}
@@ -140,7 +129,6 @@ export default function App() {
           />
         )}
 
-        {/* Pages normales */}
         {!isResetMode && (
           <>
             {page === "shop" && (

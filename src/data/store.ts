@@ -123,45 +123,38 @@ interface StoreState {
 
 
 
-  // NOTE : on retire volontairement les helpers `cartGroupedBySeller` et `cartShipping`
-  // du store. Ils retournaient un nouvel array/objet à chaque appel et provoquaient
-  // une boucle infinie quand utilisés comme sélecteur Zustand (React error #185).
-  // Les composants doivent désormais s'abonner à `cart` et dériver avec `useMemo`
-  // en appelant directement les helpers de `data/orderUtils.ts`.
-
   // Auth
   currentUser: User | null;
   setCurrentUser: (u: User | null) => void;
 
-  // Vendeurs (chargés depuis Supabase table profiles)
   refreshUsers: () => void;
   users: User[];
   approveSeller: (id: string) => void;
   rejectSeller: (id: string) => void;
   suspendSeller: (id: string) => void;
 
-  // Notifications (admin inbox)
+
   notifications: AdminNotification[];
   addNotification: (n: Omit<AdminNotification, "id" | "createdAt" | "read">) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
   unreadCount: () => number;
 
-  // Emails transactionnels (journal local + envoi réel via /api/send-email)
+
   emails: EmailLog[];
   sendEmail: (e: Omit<EmailLog, "id" | "sentAt">) => void;
 
-  // Settings
+
   settings: ShopSettings;
   updateSettings: (patch: Partial<ShopSettings>) => void;
 
-  // UI preferences
+
   theme: Theme;
   language: Language;
   setTheme: (t: Theme) => void;
   setLanguage: (l: Language) => void;
 
-  // Data management
+
   loading: boolean;
   _ready: boolean;
   loadFromSupabase: () => Promise<void>;
@@ -174,13 +167,11 @@ const defaultSettings: ShopSettings = {
   whatsappNumber: "237690000000",
   currency: "FCFA",
   freeShippingThreshold: 50000,
-  // Livraison à domicile Douala/Yaoundé
   defaultShipping: 2000,
   perSellerShipping: 1500,
-  // Expédition transporteur autres villes (plus cher car partenaire tiers)
   expeditionShipping: 3500,
   perSellerExpedition: 2500,
-  commissionRate: 0.08,       // 8% sur les ventes vendeurs
+  commissionRate: 0.08,
   adminEmail: "yvovami@gmail.com",
 };
 
@@ -298,10 +289,7 @@ export const useStore = create<StoreState>()(
       addOrder: (o) => {
         const id = genId("CMD");
         const settings = get().settings;
-        // Toute commande est prépayée (Mobile Money obligatoire) :
-        // l'argent est déjà en escrow à la création → statut direct "confirmed".
         const initialStatus: OrderStatus = "confirmed";
-        // Les frais varient selon la ville du client (livraison vs expédition)
         const subOrders = buildSubOrders(
           o.items, id, settings, initialStatus, o.customer.city,
         );
@@ -319,12 +307,10 @@ export const useStore = create<StoreState>()(
           total,
           createdAt: new Date().toISOString(),
           status: initialStatus,
-          // L'argent est déjà en séquestre (paiement Mobile Money capturé avant la création).
           paymentStatus: "in_escrow",
         };
         set({ orders: [no, ...get().orders] });
 
-        // Décrément du stock
         set({
           products: get().products.map((p) => {
             const item = o.items.find((i) => i.product.id === p.id);
@@ -332,7 +318,6 @@ export const useStore = create<StoreState>()(
           }),
         });
 
-        // Enregistrement du mouvement ESCROW_IN au wallet KamerShop
         get()._addWalletTx({
           type: "escrow_in",
           amount: total,
@@ -341,7 +326,6 @@ export const useStore = create<StoreState>()(
           note: `Paiement reçu de ${o.customer.fullName} - ${total} FCFA placé en séquestre`,
         });
 
-        // Notifications + emails par vendeur
         for (const sub of subOrders) {
           if (sub.sellerId !== "kamershop") {
             const securityMsg = "L'argent est sécurisé dans notre séquestre - vous pouvez expédier en toute confiance.";
@@ -352,7 +336,7 @@ export const useStore = create<StoreState>()(
               message: `${sub.id} - ${sub.items.length} article(s) - ${sub.sellerPayout} FCFA net`,
               relatedId: sub.id,
             });
-            // L'email vendeur est stocké dans sub.sellerEmail (renseigné lors de l'addOrder)
+
             if (sub.sellerEmail) {
               get().sendEmail({
                 to: sub.sellerEmail,
@@ -363,7 +347,7 @@ export const useStore = create<StoreState>()(
           }
         }
 
-        // Email au client avec son code de livraison
+
         if (o.customer.email) {
           const codesText = subOrders
             .map((s) => `- ${s.sellerName} : code ${s.deliveryCode}`)
@@ -375,14 +359,12 @@ export const useStore = create<StoreState>()(
           });
         }
 
-        // Persister dans Supabase
         supabase.db.orders.create(no).catch(() => {});
 
         return no;
       },
 
       updateOrderStatus: (orderId, status) => {
-        // Cascade : applique le statut à TOUS les sub-orders éligibles via transitionSubOrder
         const order = get().orders.find((o) => o.id === orderId);
         if (!order) return;
         for (const sub of order.subOrders) {
@@ -396,7 +378,6 @@ export const useStore = create<StoreState>()(
         const sub = order.subOrders.find((s) => s.id === subOrderId);
         if (!sub) return { ok: false, error: "SubOrder not found" };
 
-        // Validation des transitions (l'admin a tous les droits)
         const allowed = allowedTransitions(sub.status, by);
         if (!allowed.includes(newStatus)) {
           return { ok: false, error: `Transition ${sub.status} → ${newStatus} non autorisée pour ${by}` };
@@ -409,7 +390,6 @@ export const useStore = create<StoreState>()(
           note: options?.note,
         };
 
-        // Update sub-order
         const updatedSub: SubOrder = {
           ...sub,
           status: newStatus,
@@ -418,9 +398,6 @@ export const useStore = create<StoreState>()(
           deliveryConfirmedAt: newStatus === "delivered" ? now : sub.deliveryConfirmedAt,
           payoutReleasedAt: newStatus === "delivered" ? now : sub.payoutReleasedAt,
         };
-
-        // Side-effects financiers
-        // (Plus de cas "cash à la livraison" : tout est prépayé Mobile Money.)
 
         // Livraison confirmée par le client → libération au vendeur
         if (newStatus === "delivered") {
@@ -443,7 +420,7 @@ export const useStore = create<StoreState>()(
             });
           }
 
-          // Notifier le vendeur via son email stocké dans le sub-order
+
           if (updatedSub.sellerEmail) {
             get().sendEmail({
               to: updatedSub.sellerEmail,
@@ -453,8 +430,7 @@ export const useStore = create<StoreState>()(
           }
         }
 
-        // Refus / annulation → remboursement client (l'argent est toujours en escrow
-        // puisque tout est prépayé)
+        // Refus / annulation → remboursement client
         if (newStatus === "refused" || newStatus === "cancelled") {
           const refundAmount = updatedSub.subtotal + updatedSub.shipping;
           get()._addWalletTx({
@@ -466,7 +442,7 @@ export const useStore = create<StoreState>()(
             note: `Remboursement (${newStatus === "refused" ? "refus client" : "annulation"})`,
           });
 
-          // Restituer le stock
+
           set({
             products: get().products.map((p) => {
               const item = updatedSub.items.find((i) => i.product.id === p.id);
@@ -474,7 +450,7 @@ export const useStore = create<StoreState>()(
             }),
           });
 
-          // Notifier vendeur + admin
+
           get().addNotification({
             type: "info",
             title: newStatus === "refused" ? "Colis refusé par le client" : "Sub-commande annulée",
@@ -721,7 +697,7 @@ export const useStore = create<StoreState>()(
         }, 0);
       },
 
-      // helpers panier groupé : intentionnellement retirés (cf. note interface ci-dessus)
+
 
       currentUser: null,
       setCurrentUser: (u) => set({ currentUser: u }),
@@ -729,7 +705,6 @@ export const useStore = create<StoreState>()(
       users: [],
 
       refreshUsers: () => {
-        // Chargement des vendeurs depuis Supabase en arrière-plan
         supabase.auth.listSellers().then((sellers) => {
           set({ users: sellers });
         }).catch(() => {/* silencieux */});
@@ -782,11 +757,8 @@ export const useStore = create<StoreState>()(
           read: false,
           createdAt: new Date().toISOString(),
         };
-        // Stocker localement (toujours, même en prod pour affichage immédiat)
         set({ notifications: [notif, ...get().notifications] });
-        // Persister dans Supabase en arrière-plan (mode prod uniquement)
-        // Le Realtime dispatche ensuite aux autres onglets / sessions admin
-        persistAdminNotification(n).catch(() => {/* silencieux */});
+        persistAdminNotification(n).catch(() => {/* empty */});
       },
       markNotificationRead: (id) =>
         set({
@@ -802,7 +774,6 @@ export const useStore = create<StoreState>()(
 
       emails: [],
       sendEmail: (e) => {
-        // 1. Stocker dans le journal local (admin → onglet "Emails envoyés")
         const log: EmailLog = {
           ...e,
           id: genId("mail"),
@@ -810,7 +781,6 @@ export const useStore = create<StoreState>()(
         };
         set({ emails: [log, ...get().emails] });
 
-        // 2. Envoyer réellement en arrière-plan (mode prod uniquement)
         sendTransactionalEmail({
           to: e.to,
           subject: e.subject,
@@ -858,8 +828,6 @@ export const useStore = create<StoreState>()(
     }),
     {
       name: "kamershop-store",
-      // v4 : suppression des données de démo (products.json vide),
-      // suppression du seed admin hardcodé, mots de passe hashés dans le mock.
       version: 5,
       partialize: (s) => ({
         cart: s.cart,
@@ -869,19 +837,7 @@ export const useStore = create<StoreState>()(
         theme: s.theme,
         language: s.language,
       }),
-      /**
-       * Migration des anciennes versions du store.
-       * Plutôt qu'essayer de migrer la donnée existante (risqué), on repart proprement
-       * sur les seeds car les anciennes commandes n'avaient ni subOrders, ni paymentStatus,
-       * ni deliveryCode, ni timeline. Les laisser passer ferait crasher l'UI.
-       *
-       * Le cart, les notifs et les emails sont aussi remis à zéro car ils référencent
-       * potentiellement des anciennes données.
-       */
       migrate: (_persistedState: any, fromVersion: number) => {
-        // v4 et antérieur : produits, commandes, settings, wallet étaient en localStorage
-        // v5 : ces données sont chargées depuis Supabase. On ne garde que le cart,
-        //      wishlist, notifications, emails, theme, language du localStorage.
         if (fromVersion < 5) {
           return {
             cart: _persistedState.cart ?? [],
@@ -894,17 +850,12 @@ export const useStore = create<StoreState>()(
         }
         return _persistedState;
       },
-      /**
-       * Filet de sécurité : si pour une raison X la donnée persistée est corrompue
-       * (sub-orders sans timeline, statut inconnu, etc.), on log et on repart neuf.
-       */
       onRehydrateStorage: () => (state, error) => {
         if (error) {
-          try { localStorage.removeItem("kamershop-store"); } catch {/* noop */}
+          try { localStorage.removeItem("kamershop-store"); } catch { /* empty */ }
           return;
         }
         if (!state) return;
-        // Rien à valider : les données serveur sont chargées depuis Supabase
       },
     }
   )

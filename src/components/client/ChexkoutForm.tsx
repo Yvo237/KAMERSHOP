@@ -292,14 +292,14 @@ export default function ChexkoutForm({ open, onClose }: Props) {
                   onChange={(e) => setShippingForm({ ...shippingForm, city: e.target.value })}
                   className="mt-1 w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm bg-white"
                 >
-                  <optgroup label={"📦 " + t("checkout.cityGroupDelivery")}>
+                  <optgroup label={t("checkout.cityGroupDelivery")}>
                     {CITIES.filter((c) => c.mode === "delivery").map((c) => (
                       <option key={c.name} value={c.name}>
                         {c.name} — {c.eta}
                       </option>
                     ))}
                   </optgroup>
-                  <optgroup label={"🚛 " + t("checkout.cityGroupShipping")}>
+                  <optgroup label={t("checkout.cityGroupShipping")}>
                     {CITIES.filter((c) => c.mode === "shipping").map((c) => (
                       <option key={c.name} value={c.name}>
                         {c.name} ({c.region}) — {c.eta}

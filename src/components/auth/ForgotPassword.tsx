@@ -37,8 +37,6 @@ export default function ForgotPassword({
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Écouter le changement d'état Supabase au cas où le token arriverait
-  // pendant que le composant est déjà monté
   useEffect(() => {
     const { data: { subscription } } = supabaseClient.auth.onAuthStateChange(
       (event) => {
@@ -51,30 +49,20 @@ export default function ForgotPassword({
     return () => { subscription.unsubscribe(); };
   }, []);
 
-  // ── Mode REQUEST : envoyer le lien par email ─────────────────────────────
   const handleSendReset = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
     setLoading(true);
     setError(null);
 
-    // redirectTo = URL de base de l'app (sans hash ni paramètre).
-    // Supabase y ajoutera automatiquement #access_token=...&type=recovery
-    const { error: err } = await supabase.auth.sendPasswordResetEmail(
+    await supabase.auth.sendPasswordResetEmail(
       email.trim().toLowerCase(),
     );
 
     setLoading(false);
-    if (err) {
-      // Cas courants : email inexistant (Supabase ne révèle pas si l'email existe, par sécurité)
-      // On affiche toujours le message de succès pour éviter l'énumération d'emails
-      setSuccess(true);
-    } else {
-      setSuccess(true);
-    }
+    setSuccess(true);
   };
 
-  // ── Mode RESET : définir le nouveau mot de passe ─────────────────────────
   const handleSetNewPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -90,7 +78,6 @@ export default function ForgotPassword({
 
     setLoading(true);
 
-    // Récupérer les tokens stockés par main.tsx avant que Supabase ne les parse
     const accessToken = sessionStorage.getItem("kamershop_recovery_access_token");
     const refreshToken = sessionStorage.getItem("kamershop_recovery_refresh_token") ?? "";
 
@@ -100,8 +87,6 @@ export default function ForgotPassword({
       return;
     }
 
-    // Établir la session temporaire avec les tokens du lien email
-    // (Supabase ne l'a pas fait automatiquement car on a nettoyé l'URL dans main.tsx)
     const { error: sessionErr } = await supabaseClient.auth.setSession({
       access_token: accessToken,
       refresh_token: refreshToken,
@@ -113,7 +98,6 @@ export default function ForgotPassword({
       return;
     }
 
-    // Maintenant on peut changer le mot de passe
     const { error: updateErr } = await supabaseClient.auth.updateUser({
       password: newPassword,
     });
@@ -124,7 +108,6 @@ export default function ForgotPassword({
       setError(t("forgotPassword.updateError") + " — " + updateErr.message);
     } else {
       setSuccess(true);
-      // Notifier App.tsx → nettoie les tokens et déconnecte la session temporaire
       onRecoveryComplete?.();
     }
   };
@@ -132,7 +115,6 @@ export default function ForgotPassword({
   return (
     <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-10 bg-gradient-to-br from-emerald-50 via-white to-amber-50 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800">
       <div className="w-full max-w-md">
-        {/* Retour */}
         {mode === "request" && (
           <button
             onClick={onBack}
@@ -144,7 +126,6 @@ export default function ForgotPassword({
         )}
 
         <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8">
-          {/* Logo */}
           <div className="text-center mb-6">
             <div className="w-14 h-14 mx-auto rounded-2xl overflow-hidden bg-gradient-to-br from-emerald-500 to-amber-500 mb-4">
               <img
@@ -166,7 +147,6 @@ export default function ForgotPassword({
             </p>
           </div>
 
-          {/* Erreur */}
           {error && (
             <div className="mb-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-lg p-3 text-sm flex items-start gap-2">
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
@@ -174,7 +154,6 @@ export default function ForgotPassword({
             </div>
           )}
 
-          {/* ── Succès ── */}
           {success ? (
             <div className="text-center py-4">
               <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-600 dark:text-emerald-400 mb-3" />
@@ -198,7 +177,6 @@ export default function ForgotPassword({
               )}
             </div>
           ) : mode === "reset" ? (
-            /* ── Formulaire nouveau mot de passe ── */
             <form onSubmit={handleSetNewPassword} className="space-y-4">
               <div>
                 <label htmlFor="new-pwd" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
@@ -264,7 +242,6 @@ export default function ForgotPassword({
               </button>
             </form>
           ) : (
-            /* ── Formulaire demande de reset ── */
             <form onSubmit={handleSendReset} className="space-y-4">
               <div>
                 <label htmlFor="reset-email" className="text-sm font-semibold text-slate-700 dark:text-slate-200">

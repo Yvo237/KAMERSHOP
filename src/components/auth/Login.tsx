@@ -99,7 +99,6 @@ export default function Login({ onBack, onSuccess, onForgotPassword }: Props) {
         if (data?.user) {
           refreshUsers();
           if (role === "seller") {
-            // Notification admin + email
             addNotification({
               type: "seller_request",
               title: "Nouvelle demande vendeur",
@@ -113,14 +112,12 @@ export default function Login({ onBack, onSuccess, onForgotPassword }: Props) {
               link: `${window.location.origin}/#admin/sellers/${data.user.id}`,
             });
             setSuccess(t("auth.sellerSignupSuccess"));
-            // Vendeur n'est PAS auto-loggé : on revient en mode login
             setTimeout(() => {
               setMode("login");
               setSuccess(null);
               setForm({ ...form, password: "" });
             }, 2500);
           } else {
-            // Client connecté directement → email de bienvenue
             setUser(data.user);
             sendEmail({
               to: form.email,
@@ -253,7 +250,6 @@ export default function Login({ onBack, onSuccess, onForgotPassword }: Props) {
                     {t("auth.signupBtn")}
                   </button>
                 </p>
-                {/* Lien mot de passe oublié */}
                 {onForgotPassword && (
                   <p>
                     <button

@@ -24,9 +24,6 @@ export default function CartSidebar({ onCheckout, onRequireLogin }: Props) {
   const settings = useStore((s) => s.settings);
   const user = useStore((s) => s.currentUser);
 
-  // IMPORTANT : on s'abonne au panier (référence stable) puis on dérive avec useMemo.
-  // Ne JAMAIS appeler de fonction du store qui retourne un objet/array dans le sélecteur
-  // sinon Zustand voit une nouvelle ref à chaque render -> boucle infinie (React #185).
   const grouped = useMemo(() => groupCartBySeller(cart), [cart]);
   const shipping = useMemo(
     () => grouped.reduce((sum, g, i) => sum + computeGroupShipping(g, i, settings), 0),
@@ -81,7 +78,6 @@ export default function CartSidebar({ onCheckout, onRequireLogin }: Props) {
             </div>
           ) : (
             <div className="space-y-4">
-              {/* Info multi-vendeurs */}
               {sellerCount > 1 && (
                 <div className="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3 text-xs text-emerald-800 dark:text-emerald-300 flex items-start gap-2">
                   <Info className="w-4 h-4 mt-0.5 shrink-0" />

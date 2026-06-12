@@ -1,12 +1,3 @@
-/**
- * ============================================================================
- * KamerShop — Service d'envoi d'emails transactionnels
- * ============================================================================
- * Appelle l'Edge Function /api/send-email (Resend).
- * VITE_PAYMENT_API_URL doit être configuré en production.
- * ============================================================================
- */
-
 export interface EmailPayload {
   to: string;
   subject: string;
@@ -23,15 +14,9 @@ export interface EmailResult {
 const SUPABASE_URL = (import.meta as any).env?.VITE_SUPABASE_URL ?? "";
 const API_BASE = import.meta.env.VITE_PAYMENT_API_URL ?? "";
 
-/**
- * Envoie un email transactionnel via l'Edge Function Resend.
- * Si SUPABASE_URL est configuré, utilise la Supabase Edge Function.
- * Fallback sur VITE_PAYMENT_API_URL pour compatibilité Vercel.
- */
 export async function sendTransactionalEmail(
   payload: EmailPayload,
 ): Promise<EmailResult> {
-  // Priorité : Supabase Edge Function
   if (SUPABASE_URL) {
     try {
       const res = await fetch(`${SUPABASE_URL}/functions/v1/send-email`, {
@@ -50,7 +35,6 @@ export async function sendTransactionalEmail(
     }
   }
 
-  // Fallback : VITE_PAYMENT_API_URL (Vercel)
   if (!API_BASE) {
     return { ok: false, error: "API email non configurée" };
   }

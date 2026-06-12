@@ -6,7 +6,7 @@ import {
 import { compressImage } from "../../utils/imageUtils";
 
 interface Props {
-  value: string[];                       // tableau de data URLs
+  value: string[];
   onChange: (images: string[]) => void;
   maxImages?: number;
   maxSizeMB?: number;
@@ -82,7 +82,6 @@ export default function ImageUploader({
     onChange(copy);
   };
 
-  // Reorder via drag des miniatures
   const onThumbDragStart = (i: number) => () => setDragIndex(i);
   const onThumbDragOver = (i: number) => (e: DragEvent) => {
     e.preventDefault();
@@ -97,7 +96,6 @@ export default function ImageUploader({
 
   return (
     <div className="space-y-3">
-      {/* Drop zone */}
       <div
         onClick={() => inputRef.current?.click()}
         onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
@@ -146,7 +144,6 @@ export default function ImageUploader({
         </div>
       )}
 
-      {/* Previews */}
       {value.length > 0 && (
         <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
           {value.map((img, i) => (

@@ -397,7 +397,7 @@ export default {
     count: "{{n}} produit(s) en favori",
     empty: "Vous n'avez aucun favori.",
     emptyTitle: "Votre liste de favoris est vide",
-    emptyHint: "Ajoutez des produits avec le ❤ pour les retrouver ici.",
+    emptyHint: "Ajoutez des produits en favori pour les retrouver ici.",
     browse: "Parcourir le catalogue",
     remove: "Retirer des favoris",
     clearAll: "Tout retirer",

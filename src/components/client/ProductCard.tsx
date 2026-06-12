@@ -7,7 +7,7 @@ import ProductImage from "../ui/ProductImage";
 
 interface Props {
   product: Product;
-  /** Appelé si l'utilisateur clique sur ❤ sans être connecté */
+  /** Appelé si l'utilisateur clique sur le coeur sans être connecté */
   onRequireLogin?: () => void;
 }
 
@@ -18,7 +18,6 @@ export default function ProductCard({ product, onRequireLogin }: Props) {
   const wishlistByUser = useStore((s) => s.wishlistByUser);
   const toggleWishlist = useStore((s) => s.toggleWishlist);
 
-  // Dérivation stable avec useMemo (jamais d'appel de fn dans le sélecteur Zustand)
   const isFavourite = useMemo(
     () => user ? (wishlistByUser[user.id] || []).includes(product.id) : false,
     [wishlistByUser, user, product.id],
@@ -43,9 +42,7 @@ export default function ProductCard({ product, onRequireLogin }: Props) {
   return (
     <div className="group bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-emerald-400 dark:hover:border-emerald-500 hover:shadow-xl transition overflow-hidden flex flex-col h-full">
 
-      {/* ─── Zone image ─── */}
       <div className="relative aspect-square bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-700 dark:to-slate-900 flex items-center justify-center overflow-hidden">
-        {/* Image produit */}
         <div className="absolute inset-0 flex items-center justify-center group-hover:scale-105 transition-transform duration-300">
           <ProductImage
             product={product}
@@ -53,7 +50,6 @@ export default function ProductCard({ product, onRequireLogin }: Props) {
           />
         </div>
 
-        {/* Badges promo / vedette */}
         <div className="absolute top-2 left-2 flex flex-col gap-1 z-10">
           {product.featured && (
             <span className="bg-amber-500 text-white text-[10px] font-bold px-2 py-1 rounded-full flex items-center gap-1">
@@ -69,7 +65,7 @@ export default function ProductCard({ product, onRequireLogin }: Props) {
           )}
         </div>
 
-        {/* ❤ Bouton favori — TOUJOURS VISIBLE, top-right */}
+        {/* Bouton favori — toujours visible, top-right */}
         <button
           onClick={handleFavourite}
           aria-label={isFavourite ? t("wishlist.remove") : t("wishlist.add")}

@@ -397,7 +397,7 @@ export default {
     count: "{{n}} favourite product(s)",
     empty: "You have no favourites.",
     emptyTitle: "Your wishlist is empty",
-    emptyHint: "Add products with ❤ to find them here.",
+    emptyHint: "Add products to wishlist to find them here.",
     browse: "Browse catalog",
     remove: "Remove from wishlist",
     clearAll: "Remove all",

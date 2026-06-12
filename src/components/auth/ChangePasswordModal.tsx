@@ -7,11 +7,6 @@ interface Props {
   onClose: () => void;
 }
 
-/**
- * Modale de changement de mot de passe pour l'utilisateur connecté.
- * Accessible depuis le menu utilisateur (Header) ou l'espace vendeur/admin.
- * Utilise Supabase Auth updateUser() — requiert une session active.
- */
 export default function ChangePasswordModal({ onClose }: Props) {
   const { t } = useTranslation();
 
@@ -43,9 +38,6 @@ export default function ChangePasswordModal({ onClose }: Props) {
 
     setLoading(true);
 
-    // Supabase ne permet pas de vérifier l'ancien mot de passe côté client
-    // sans le renvoyer. On utilise reauthenticate pour valider la session active.
-    // Si la session est expirée, updateUser échouera avec un message clair.
     const profileStr = localStorage.getItem("kamershop_profile");
     const email = profileStr ? JSON.parse(profileStr).email : null;
 
@@ -55,10 +47,8 @@ export default function ChangePasswordModal({ onClose }: Props) {
       return;
     }
 
-    // Vérification de l'ancien mot de passe via reauthentication
     const { error: loginErr } = await supabaseClient.auth.reauthenticate();
     if (loginErr) {
-      // Fallback : vérifier via signIn si reauthenticate échoue (session trop ancienne)
       const { error: signInErr } = await supabase.auth.signInWithPassword({
         email,
         password: currentPwd,
@@ -70,7 +60,6 @@ export default function ChangePasswordModal({ onClose }: Props) {
       }
     }
 
-    // Mettre à jour le mot de passe via Supabase
     const { error: updateErr } = await supabase.auth.updatePassword(newPwd);
     setLoading(false);
 

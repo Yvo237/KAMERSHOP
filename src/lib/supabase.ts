@@ -13,13 +13,9 @@ import type {
   SubOrder, TimelineEvent, User, UserRole, WalletTransaction,
 } from "../data/types";
 
-// ─── Connexion Supabase ──────────────────────────────────────────────────────
-// Les valeurs sont lues depuis le .env via import.meta.env.
-// Ne JAMAIS hardcoder SUPABASE_URL ou SUPABASE_ANON_KEY dans le code source.
 const SUPABASE_URL = (import.meta as any).env?.VITE_SUPABASE_URL ?? "";
 const SUPABASE_ANON_KEY = (import.meta as any).env?.VITE_SUPABASE_ANON_KEY ?? "";
 
-/** Client Supabase partagé dans toute l'application */
 export const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
     persistSession: true,
@@ -28,14 +24,9 @@ export const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   },
 });
 
-// Clé localStorage pour le cache du profil utilisateur courant
 const AUTH_PROFILE_KEY = "kamershop_profile";
 
 export const IS_SUPABASE_CONFIGURED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
-
-// ============================================================================
-// Auth
-// ============================================================================
 
 export const supabase = {
   auth: {
@@ -79,15 +70,6 @@ export const supabase = {
       return { data: { user: profile }, error: null };
     },
 
-    /**
-     * Inscription d'un nouvel utilisateur.
-     *
-     * Stratégie :
-     *   1. Appelle /api/register (Edge Function) qui utilise la service_role
-     *      pour créer l'utilisateur SANS email de confirmation → aucun rate limit.
-     *   2. Si l'Edge Function n'est pas disponible (dev local sans Vercel),
-     *      fallback sur le SDK Supabase standard.
-     */
     async signUp({
       email,
       password,
@@ -103,7 +85,6 @@ export const supabase = {
       shopName?: string;
       phone?: string;
     }) {
-      // ── Tentative via Supabase Edge Function register ──────────────────────
       const functionsUrl = SUPABASE_URL
         ? `${SUPABASE_URL}/functions/v1/register`
         : null;
@@ -135,12 +116,8 @@ export const supabase = {
           if (role === "client") cacheProfile(user);
           return { data: { user }, error: null };
 
-        } catch {
-          // Edge Function indisponible → fallback SDK
-        }
+        } catch { /* empty */ }
       }
-
-      // ── Fallback : SDK Supabase standard ───────────────────────────────────
       const { data, error } = await supabaseClient.auth.signUp({
         email,
         password,
@@ -191,7 +168,6 @@ export const supabase = {
         createdAt: now,
       };
 
-      // Upsert du profil (sécurité si le trigger SQL n'est pas actif)
       await supabaseClient
         .from("profiles")
         .upsert(
@@ -213,36 +189,19 @@ export const supabase = {
       return { data: { user }, error: null };
     },
 
-    /** Déconnexion */
     async signOut() {
       await supabaseClient.auth.signOut();
       clearProfile();
       return { error: null };
     },
 
-    /**
-     * Envoie un email de réinitialisation de mot de passe.
-     * Supabase envoie un lien sécurisé valable 1h à l'adresse fournie.
-     * L'utilisateur clique sur le lien → redirigé vers la page de l'app
-     * avec un token dans l'URL → il saisit son nouveau mot de passe.
-     *
-     * @param email  - Email de l'utilisateur
-     * @param redirectTo - URL vers laquelle rediriger après clic sur le lien
-     */
     async sendPasswordResetEmail(
       email: string,
     ): Promise<{ error: string | null }> {
-      // On ne passe PAS de redirectTo : Supabase utilise le "Site URL"
-      // configuré dans Dashboard → Authentication → URL Configuration.
-      // C'est la méthode la plus fiable — plus de problème d'URL incorrecte.
       const { error } = await supabaseClient.auth.resetPasswordForEmail(email);
       return { error: error?.message ?? null };
     },
 
-    /**
-     * Met à jour le mot de passe de l'utilisateur courant (connecté).
-     * Requiert une session active (l'utilisateur doit être connecté).
-     */
     async updatePassword(
       newPassword: string,
     ): Promise<{ error: string | null }> {
@@ -252,14 +211,9 @@ export const supabase = {
       return { error: error?.message ?? null };
     },
 
-    /**
-     * (Admin uniquement) Envoie un email de réinitialisation à un utilisateur.
-     * Appelé depuis l'espace admin pour aider un vendeur/client qui a perdu son mot de passe.
-     */
     async adminSendPasswordReset(
       email: string,
     ): Promise<{ error: string | null }> {
-      // Pas de redirectTo — Supabase utilise le Site URL du dashboard
       const { error } = await supabaseClient.auth.resetPasswordForEmail(email);
       return { error: error?.message ?? null };
     },
@@ -325,11 +279,7 @@ export const supabase = {
     },
   },
 
-  // ============================================================================
-  // Database CRUD — Produits, Commandes, Wallet, Paramètres
-  // ============================================================================
   db: {
-    // ─── Products ─────────────────────────────────────────────────────────────
     products: {
       async list(): Promise<Product[]> {
         const { data, error } = await supabaseClient
@@ -383,7 +333,6 @@ export const supabase = {
       },
     },
 
-    // ─── Orders ──────────────────────────────────────────────────────────────
     orders: {
       async list(): Promise<Order[]> {
         const { data: orders, error } = await supabaseClient
@@ -508,7 +457,6 @@ export const supabase = {
       },
     },
 
-    // ─── Settings ────────────────────────────────────────────────────────────
     settings: {
       async get(): Promise<ShopSettings | null> {
         const { data, error } = await supabaseClient
@@ -548,7 +496,6 @@ export const supabase = {
       },
     },
 
-    // ─── Wallet ──────────────────────────────────────────────────────────────
     wallet: {
       async list(): Promise<WalletTransaction[]> {
         const { data, error } = await supabaseClient
@@ -580,7 +527,6 @@ export const supabase = {
       },
     },
 
-    // ─── Wishlist ────────────────────────────────────────────────────────────
     wishlist: {
       async list(userId: string): Promise<string[]> {
         const { data, error } = await supabaseClient
@@ -611,10 +557,6 @@ export const supabase = {
     },
   },
 };
-
-// ============================================================================
-// Helpers internes
-// ============================================================================
 
 async function getProfile(userId: string): Promise<User | null> {
   const { data, error } = await supabaseClient

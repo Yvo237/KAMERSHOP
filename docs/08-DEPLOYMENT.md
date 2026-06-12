@@ -58,9 +58,19 @@ supabase secrets set EMAIL_FROM="KamerShop <noreply@kamershop.cm>"
 
 ---
 
-## 2. Render — Déploiement du frontend
+## 2. Render — Déploiement
 
-1. Aller sur https://render.com → **New + → Static Site**
+**Option A — Via Blueprint (render.yaml, recommandé)**
+
+1. Pushez le code sur GitHub (le `render.yaml` est lu automatiquement)
+2. Dans Render Dashboard → **New + → Blueprint**
+3. Connectez votre repo → Render détecte le `render.yaml`
+4. Configurez les **Environment Variables** dans le dashboard Render
+5. Le déploiement est automatique à chaque push
+
+**Option B — Manuel**
+
+1. Aller sur https://render.com → **New + → Web Service**
 2. Connecter votre repo GitHub
 3. Configurer :
 
@@ -68,28 +78,24 @@ supabase secrets set EMAIL_FROM="KamerShop <noreply@kamershop.cm>"
 |-------|--------|
 | **Name** | `kamershop` |
 | **Branch** | `main` |
+| **Runtime** | `Node` |
 | **Build Command** | `npm ci && npm run build` |
-| **Publish Directory** | `./dist` |
+| **Start Command** | `npm start` |
+| **Plan** | **Free** |
 
 4. Ajouter les **Environment Variables** (obligatoires) :
 
 ```
 VITE_SUPABASE_URL=https://VOTRE_REF.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJ... (votre anon key)
+VITE_SUPABASE_ANON_KEY=eyJ...
 VITE_WHATSAPP_NUMBER=237690000000
 VITE_ADMIN_EMAIL=admin@kamershop.cm
 ```
 
-5. Cliquer sur **Create Static Site**
+5. Cliquer sur **Create Web Service**
 
-### Redirections SPA
-
-Render est configuré via `render.yaml` pour rediriger toutes les routes vers `index.html`.
-Si vous configurez manuellement, ajoutez une règle :
-
-- **Source** : `/*`
-- **Destination** : `/index.html`
-- **Action** : `Rewrite`
+> ⚠️ Le `render.yaml` est déjà configuré pour un Web Service Node.js
+> avec Express qui sert les fichiers statiques + SPA fallback.
 
 ---
 
@@ -141,8 +147,10 @@ Si vous configurez manuellement, ajoutez une règle :
 
 | Service | Free Tier | Limites |
 |---------|-----------|---------|
-| Render Static Site | 1 site gratuit | 100 Go bande passante/mois, builds 500 min/mois |
+| Render Web Service | Essai gratuit (sauf carte bleue) | 750h/mois, 512 Mo RAM |
 | Supabase | Gratuit | 500 Mo BDD, 1 Go Storage, 50K users, 500K Edge Functions/mois |
+
+> **Alternative 100% gratuite** : le frontend peut être déployé sur **Cloudflare Pages** ou **Netlify** (Static Site gratuit, sans serveur Node). Dans ce cas, pas besoin de `server.js` ni d'Express.
 
 ---
 

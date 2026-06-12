@@ -25,8 +25,6 @@ export default class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    // En production : reporter vers Sentry ici
-    // Sentry.captureException(error, { extra: info });
     void error; void info;
   }
 
@@ -37,14 +35,13 @@ export default class ErrorBoundary extends Component<Props, State> {
   handleHardReset = () => {
     if (!confirm("Cette action va supprimer toutes les données locales (panier, commandes de démo, préférences). Continuer ?")) return;
     try {
-      // On efface tout sauf l'authentification utilisateur (pour ne pas le déconnecter)
       const keysToWipe = [
         "kamershop-store",
         "kamershop_theme",
         "kamershop_lang",
       ];
       keysToWipe.forEach((k) => localStorage.removeItem(k));
-    } catch {/* noop */}
+    } catch { /* empty */ }
     window.location.reload();
   };
 

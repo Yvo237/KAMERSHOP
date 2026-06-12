@@ -190,7 +190,7 @@ export default function SellerOrders() {
                       <div className="text-emerald-800 dark:text-emerald-300">
                         {sub.status === "delivered" ? (
                           <>
-                            <p className="font-bold">{t("escrow.released")} ✓</p>
+                            <p className="font-bold">{t("escrow.released")}</p>
                             <p>Versement de {formatPrice(sub.sellerPayout)} sur votre Mobile Money sous 48h.</p>
                           </>
                         ) : (
@@ -370,7 +370,7 @@ function SellerActions({
       <div className="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3 text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
         <Banknote className="w-5 h-5" />
         <div>
-          <p className="font-bold">Livraison confirmée ✓ Versement sous 48h</p>
+          <p className="font-bold">Livraison confirmée — Versement sous 48h</p>
           <p>Le client a validé la réception. Vos fonds sont libérés.</p>
         </div>
       </div>

@@ -6,7 +6,9 @@
  * Utilise le client Supabase défini dans src/lib/supabase.ts.
  *
  * Pré-requis Supabase :
- *   Dashboard → Database → Replication → admin_notifications → Insert ✅
+ *
+ * Pré-requis Supabase :
+ *   Dashboard → Database → Replication → admin_notifications → Insert
  * ============================================================================
  */
 
@@ -20,7 +22,7 @@ type NotifCallback = (notif: AdminNotification) => void;
  * Retourne une fonction unsubscribe à appeler dans le cleanup useEffect.
  *
  * Pré-requis Supabase :
- *   Dashboard → Database → Replication → admin_notifications → Insert ✅
+ *   Dashboard → Database → Replication → admin_notifications → Insert
  */
 export function subscribeToAdminNotifications(
   onNew: NotifCallback,

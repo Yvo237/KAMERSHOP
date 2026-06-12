@@ -37,7 +37,6 @@ export async function compressImage(
   if (!ctx) throw new Error("Impossible de creer le contexte canvas.");
   ctx.drawImage(img, 0, 0, width, height);
 
-  // Toujours sortir en JPEG sauf si l'image originale est PNG avec transparence (rare ici)
   const out = file.type === "image/png" ? "image/png" : "image/jpeg";
   return canvas.toDataURL(out, quality);
 }
