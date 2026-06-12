@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "framework": "vite",
+  "rewrites": [
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ],
+  "functions": {
+    "api/auth/callback.ts": { "runtime": "edge" },
+    "api/register.ts":      { "runtime": "edge" },
+    "api/send-email.ts":    { "runtime": "edge" },
+    "api/momo/initiate.ts": { "runtime": "edge" },
+    "api/momo/status.ts":   { "runtime": "edge" },
+    "api/momo/webhook.ts":  { "runtime": "edge" }
+  }
+}

@@ -1,0 +1,15 @@
+-- ============================================================================
+-- ⚠️  CE SCRIPT EST OBSOLÈTE — NE PAS EXÉCUTER
+-- ============================================================================
+--
+-- Ce script de migration visait l'ancien schéma v1.0 → v1.2.
+-- Le schéma a depuis évolué vers v1.3 (production-ready).
+--
+-- ACTION RECOMMANDÉE :
+--   Si vous partez de zéro (BDD vide), exécutez directement :
+--     → supabase/schema.sql
+--
+--   Si vous avez déjà un ancien schéma en production, exécutez :
+--     → supabase/migrations/002_full_migration_to_v1.3.sql
+--
+-- ============================================================================

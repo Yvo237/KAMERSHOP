@@ -1,0 +1,27 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Edge Functions
+[[edge_functions]]
+  function = "send-email"
+  path = "/api/send-email"
+
+[[edge_functions]]
+  function = "momo-initiate"
+  path = "/api/momo/initiate"
+
+[[edge_functions]]
+  function = "momo-status"
+  path = "/api/momo/status"
+
+[[edge_functions]]
+  function = "momo-webhook"
+  path = "/api/momo/webhook"
+
+# SPA fallback (tout ce qui n'est pas /api/* va sur index.html)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+  force = false
