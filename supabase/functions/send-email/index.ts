@@ -16,39 +16,43 @@ serve(async (req: Request) => {
     return json({ error: "Champs manquants : to, subject, body" }, 400);
   }
 
-  const RESEND_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
-  const FROM = Deno.env.get("EMAIL_FROM") ?? "KamerShop <noreply@kamershop.cm>";
+  const BREVO_KEY = Deno.env.get("BREVO_API_KEY") ?? "";
+  const FROM_EMAIL = Deno.env.get("EMAIL_FROM") ?? "noreply@kamershop.cm";
+  const FROM_NAME = "KamerShop";
 
-  if (!RESEND_KEY) {
-    return json({ error: "RESEND_API_KEY non configurée" }, 503);
+  if (!BREVO_KEY) {
+    return json({ error: "BREVO_API_KEY non configurée" }, 503);
   }
 
-  let resendId: string | undefined;
+  let messageId: string | undefined;
   let sendError: string | undefined;
 
   try {
     const htmlBody = textToHtml(payload.body, payload.link);
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${RESEND_KEY}`,
+        "api-key": BREVO_KEY,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: FROM, to: [payload.to],
-        subject: payload.subject, html: htmlBody, text: payload.body,
+        sender: { name: FROM_NAME, email: FROM_EMAIL },
+        to: [{ email: payload.to }],
+        subject: payload.subject,
+        htmlContent: htmlBody,
+        textContent: payload.body,
       }),
     });
 
     if (res.ok) {
       const data = await res.json();
-      resendId = data.id;
+      messageId = data.messageId;
     } else {
       const err = await res.json().catch(() => ({}));
-      sendError = err.message || `Resend HTTP ${res.status}`;
+      sendError = err.message || `Brevo HTTP ${res.status}`;
     }
   } catch (e: any) {
-    sendError = e?.message || "Erreur réseau Resend";
+    sendError = e?.message || "Erreur réseau Brevo";
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
@@ -62,13 +66,13 @@ serve(async (req: Request) => {
       recipient: payload.to, subject: payload.subject, body: payload.body,
       link: payload.link ?? null,
       status: sendError ? "failed" : "sent",
-      provider_id: resendId ?? null, error: sendError ?? null,
+      provider_id: messageId ?? null, error: sendError ?? null,
       sent_at: sendError ? null : new Date().toISOString(),
     }).catch(() => {});
   }
 
   if (sendError) return json({ error: sendError }, 502);
-  return json({ ok: true, id: resendId });
+  return json({ ok: true, id: messageId });
 });
 
 function textToHtml(text: string, link?: string): string {
